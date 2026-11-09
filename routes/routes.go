@@ -1,0 +1,21 @@
+package routes
+
+import (
+	"github.com/gin-gonic/gin"
+
+	"fishfarm-backend/controllers"
+	"fishfarm-backend/middleware"
+)
+
+// RegisterRoutes sets up all API routes.
+func RegisterRoutes(r *gin.Engine) {
+	api := r.Group("/api")
+	{
+		pressure := api.Group("/pressure")
+		{
+			pressure.POST("", middleware.APIKeyAuth(), controllers.ReceivePressure)
+			pressure.GET("/current", controllers.GetCurrentPressure)
+			pressure.GET("/alarms", controllers.GetActiveAlarms)
+		}
+	}
+}
