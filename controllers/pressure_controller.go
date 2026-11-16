@@ -161,6 +161,11 @@ func GetCurrentPressure(c *gin.Context) {
 			}
 		}
 		status := models.CalculateAlarmStatus(id, pressure, lastSeen)
+		if status == "SENSOR_OFFLINE" {
+			// Offline sensors report 0 so the app reading drops to zero.
+			zero := 0.0
+			pressure = &zero
+		}
 		data = append(data, models.CurrentPressureResponse{
 			SensorID:    id,
 			PressureKPa: pressure,
@@ -206,6 +211,11 @@ func GetActiveAlarms(c *gin.Context) {
 			}
 		}
 		status := models.CalculateAlarmStatus(id, pressure, lastSeen)
+		if status == "SENSOR_OFFLINE" {
+			// Offline sensors report 0 so the app reading drops to zero.
+			zero := 0.0
+			pressure = &zero
+		}
 		if status == "NORMAL" {
 			continue
 		}

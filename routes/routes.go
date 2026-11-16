@@ -17,5 +17,12 @@ func RegisterRoutes(r *gin.Engine) {
 			pressure.GET("/current", controllers.GetCurrentPressure)
 			pressure.GET("/alarms", controllers.GetActiveAlarms)
 		}
+
+		temperature := api.Group("/temperature")
+		{
+			temperature.POST("", middleware.APIKeyAuth(), controllers.ReceiveTemperature)
+			temperature.GET("/current", controllers.GetCurrentTemperature)
+			temperature.GET("/alarms", controllers.GetTemperatureAlarms)
+		}
 	}
 }
