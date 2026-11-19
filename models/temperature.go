@@ -1,10 +1,6 @@
 package models
 
-import (
-	"time"
-
-	"fishfarm-backend/config"
-)
+import "time"
 
 // TemperatureReading stores only the latest reading for each temperature sensor.
 type TemperatureReading struct {
@@ -50,12 +46,12 @@ type TemperaturePostData struct {
 }
 
 // CalculateTemperatureAlarmStatus determines the alarm state for a temperature sensor.
-func CalculateTemperatureAlarmStatus(temp *float64, lastSeen *time.Time) string {
+func CalculateTemperatureAlarmStatus(sensorID string, temp *float64, lastSeen *time.Time) string {
 	if !IsOnline(lastSeen) || temp == nil {
 		return "SENSOR_OFFLINE"
 	}
 
-	min, max := config.GetTemperatureThresholds()
+	min, max, _ := EffectiveLimits(sensorID)
 	if min == nil || max == nil {
 		return "NOT_CONFIGURED"
 	}

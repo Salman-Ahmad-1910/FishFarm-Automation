@@ -87,7 +87,7 @@ func ReceiveTemperature(c *gin.Context) {
 	}
 
 	now := time.Now().UTC()
-	status := models.CalculateTemperatureAlarmStatus(req.TemperatureC, &now)
+	status := models.CalculateTemperatureAlarmStatus(req.SensorID, req.TemperatureC, &now)
 
 	var reading models.TemperatureReading
 	res := config.DB.Where("sensor_id = ?", req.SensorID).First(&reading)
@@ -162,7 +162,7 @@ func currentTemperatures() ([]models.CurrentTemperatureResponse, error) {
 				lastSeen = &t
 			}
 		}
-		status := models.CalculateTemperatureAlarmStatus(temp, lastSeen)
+		status := models.CalculateTemperatureAlarmStatus(id, temp, lastSeen)
 		if status == "SENSOR_OFFLINE" {
 			// Offline sensors report 0 so the app reading drops to zero.
 			zero := 0.0

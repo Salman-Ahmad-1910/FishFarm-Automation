@@ -23,8 +23,13 @@ func main() {
 	}
 
 	// Create the pressure_readings and temperature_readings tables if they do not exist.
-	if err := config.DB.AutoMigrate(&models.PressureReading{}, &models.TemperatureReading{}); err != nil {
+	if err := config.DB.AutoMigrate(&models.PressureReading{}, &models.TemperatureReading{}, &models.SensorLimit{}); err != nil {
 		log.Fatalf("migration error: %v", err)
+	}
+
+	// Load user-defined alarm limits into memory.
+	if err := models.LoadLimits(); err != nil {
+		log.Fatalf("limits load error: %v", err)
 	}
 
 	// Ensure exactly two sensor records exist.

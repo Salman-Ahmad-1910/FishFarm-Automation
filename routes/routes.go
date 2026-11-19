@@ -24,5 +24,14 @@ func RegisterRoutes(r *gin.Engine) {
 			temperature.GET("/current", controllers.GetCurrentTemperature)
 			temperature.GET("/alarms", controllers.GetTemperatureAlarms)
 		}
+
+		// Limits are set from the mobile app by the farm user, so no server-side
+		// secret (ADMIN_KEY) is required to read or change them.
+		limits := api.Group("/limits")
+		{
+			limits.GET("", controllers.GetLimits)
+			limits.PUT("/:sensor_id", controllers.UpdateLimit)
+			limits.DELETE("/:sensor_id", controllers.ResetLimit)
+		}
 	}
 }

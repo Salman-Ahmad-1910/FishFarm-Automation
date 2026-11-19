@@ -78,7 +78,7 @@ func CalculateAlarmStatus(sensorID string, pressure *float64, lastSeen *time.Tim
 		return "SENSOR_OFFLINE"
 	}
 
-	min, max := config.GetThresholds(sensorID)
+	min, max, _ := EffectiveLimits(sensorID)
 	if min == nil || max == nil {
 		return "NOT_CONFIGURED"
 	}
