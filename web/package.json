@@ -1,0 +1,11 @@
+{
+  "name": "fishfarm-web",
+  "version": "1.0.0",
+  "description": "FishFarm Automation web dashboard (plain JavaScript, no dependencies)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "license": "UNLICENSED",
+  "private": true
+}

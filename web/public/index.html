@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FishFarm Monitor</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">🐟</span>
+      <div>
+        <h1>FishFarm Monitor</h1>
+        <div class="sub" id="lastUpdated">Connecting…</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <label class="check"><input type="checkbox" id="hideNoData" checked> Hide sensors with no data yet</label>
+      <button id="soundBtn" class="btn" type="button">🔇 Enable alarm sound</button>
+      <span id="connPill" class="pill pill-wait">Connecting</span>
+    </div>
+  </header>
+
+  <div id="errorBanner" class="banner" hidden></div>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="pressure" role="tab">Pressure</button>
+    <button class="tab" data-tab="temperature" role="tab">Temperature</button>
+    <button class="tab" data-tab="limits" role="tab">Limits</button>
+  </nav>
+
+  <main>
+    <section id="tab-pressure" class="panel active">
+      <div class="summary" id="summary-pressure"></div>
+      <div id="alarms-pressure"></div>
+      <div class="grid" id="grid-pressure"></div>
+    </section>
+
+    <section id="tab-temperature" class="panel">
+      <div class="summary" id="summary-temperature"></div>
+      <div id="alarms-temperature"></div>
+      <div class="grid" id="grid-temperature"></div>
+    </section>
+
+    <section id="tab-limits" class="panel">
+      <p class="hint">Set the lower and upper limit for each sensor. When a reading goes below the lower limit or above the upper limit, the alarm starts.</p>
+      <div id="limitsList"></div>
+    </section>
+  </main>
+
+  <dialog id="limitDialog">
+    <form id="limitForm" novalidate>
+      <h2 id="dlgTitle">Edit limits</h2>
+      <p class="hint" id="dlgRange"></p>
+      <label>Lower limit <span id="dlgUnitMin"></span>
+        <input type="number" step="any" id="dlgMin" required>
+      </label>
+      <label>Upper limit <span id="dlgUnitMax"></span>
+        <input type="number" step="any" id="dlgMax" required>
+      </label>
+      <p class="form-error" id="dlgError" hidden></p>
+      <div class="dlg-actions">
+        <button type="button" class="btn btn-danger" id="dlgReset">Reset to default</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn" id="dlgCancel">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="dlgSave">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

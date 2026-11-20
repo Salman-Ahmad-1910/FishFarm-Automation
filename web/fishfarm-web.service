@@ -1,0 +1,16 @@
+[Unit]
+Description=FishFarm web dashboard
+After=network.target fishfarm.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/fishfarm-web
+Environment=WEB_PORT=3000
+Environment=BACKEND_URL=http://127.0.0.1:8081
+ExecStart=/usr/bin/node /opt/fishfarm-web/server.js
+Restart=always
+RestartSec=3
+User=www-data
+
+[Install]
+WantedBy=multi-user.target
