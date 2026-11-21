@@ -25,6 +25,14 @@ func RegisterRoutes(r *gin.Engine) {
 			temperature.GET("/alarms", controllers.GetTemperatureAlarms)
 		}
 
+		// Phones register their Firebase token here to receive alarm pushes.
+		devices := api.Group("/devices")
+		{
+			devices.POST("", controllers.RegisterDevice)
+			devices.DELETE("", controllers.UnregisterDevice)
+			devices.POST("/test", middleware.APIKeyAuth(), controllers.TestPush)
+		}
+
 		// Limits are set from the mobile app by the farm user, so no server-side
 		// secret (ADMIN_KEY) is required to read or change them.
 		limits := api.Group("/limits")

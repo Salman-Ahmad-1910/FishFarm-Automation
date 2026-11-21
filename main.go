@@ -9,6 +9,7 @@ import (
 	"fishfarm-backend/controllers"
 	"fishfarm-backend/models"
 	"fishfarm-backend/routes"
+	"fishfarm-backend/services"
 )
 
 func main() {
@@ -23,7 +24,7 @@ func main() {
 	}
 
 	// Create the pressure_readings and temperature_readings tables if they do not exist.
-	if err := config.DB.AutoMigrate(&models.PressureReading{}, &models.TemperatureReading{}, &models.SensorLimit{}); err != nil {
+	if err := config.DB.AutoMigrate(&models.PressureReading{}, &models.TemperatureReading{}, &models.SensorLimit{}, &models.DeviceToken{}); err != nil {
 		log.Fatalf("migration error: %v", err)
 	}
 
@@ -41,6 +42,9 @@ func main() {
 	if err := controllers.EnsureTemperatureSensorRecords(); err != nil {
 		log.Fatalf("temperature sensor init error: %v", err)
 	}
+
+	// Push alarms to registered phones even when the app is closed.
+	services.StartAlarmWatcher()
 
 	r := gin.Default()
 	routes.RegisterRoutes(r)
