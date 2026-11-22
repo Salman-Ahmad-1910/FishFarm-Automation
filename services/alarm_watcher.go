@@ -27,6 +27,12 @@ var (
 	clientMu sync.RWMutex
 )
 
+// alarmItem is one sensor that is in alarm.
+type alarmItem struct {
+	ID   string
+	Text string
+}
+
 type kindState struct {
 	active   bool
 	lastSent time.Time
@@ -90,12 +96,22 @@ func tick(kind string, st *kindState, repeatEvery time.Duration) {
 	case active && (!st.active || time.Since(st.lastSent) >= repeatEvery):
 		st.active = true
 		st.lastSent = time.Now()
+		ids := make([]string, 0, len(items))
+		texts := make([]string, 0, len(items))
+		for _, it := range items {
+			ids = append(ids, it.ID)
+			texts = append(texts, it.Text)
+		}
+		// The phone filters "sensors" by its own per-sensor alarm switches and
+		// builds the notification text from "items" (same order, '|' separated).
 		broadcast(map[string]string{
-			"type":  "alarm",
-			"kind":  kind,
-			"title": alarmTitle(kind, len(items)),
-			"body":  alarmBody(items),
-			"count": strconv.Itoa(len(items)),
+			"type":    "alarm",
+			"kind":    kind,
+			"title":   alarmTitle(kind, len(items)),
+			"body":    alarmBody(texts),
+			"count":   strconv.Itoa(len(items)),
+			"sensors": strings.Join(ids, ","),
+			"items":   strings.Join(texts, "|"),
 		}, 10*time.Minute)
 	case !active && st.active:
 		st.active = false
@@ -123,14 +139,21 @@ func isAlarm(status string) bool {
 	return status != "NORMAL" && status != "NOT_CONFIGURED"
 }
 
+// neverReported is true for a sensor that is "offline" only because it has
+// never sent any data (not connected / not installed). It does not alarm;
+// a sensor that reported before and then went silent still does.
+func neverReported(status string, lastSeen *time.Time) bool {
+	return status == "SENSOR_OFFLINE" && lastSeen == nil
+}
+
 func describe(sensorID, status string) string {
 	label := strings.ReplaceAll(sensorID, "_sensor_", " ")
 	return fmt.Sprintf("%s: %s", label, strings.ToLower(strings.ReplaceAll(status, "_", " ")))
 }
 
 // alarmItems returns one text line for every sensor of the kind that is in alarm.
-func alarmItems(kind string) ([]string, error) {
-	items := []string{}
+func alarmItems(kind string) ([]alarmItem, error) {
+	items := []alarmItem{}
 	if kind == kindPressure {
 		var readings []models.PressureReading
 		if err := config.DB.Find(&readings).Error; err != nil {
@@ -140,11 +163,12 @@ func alarmItems(kind string) ([]string, error) {
 		for _, r := range readings {
 			byID[r.SensorID] = r
 		}
-		for _, id := range []string{config.Sensor1ID, config.Sensor2ID} {
+		// Only pressure sensor 01 is in use.
+		for _, id := range []string{config.Sensor1ID} {
 			r := byID[id]
 			status := models.CalculateAlarmStatus(id, r.PressureKPa, utc(r.LastSeen))
-			if isAlarm(status) {
-				items = append(items, describe(id, status))
+			if isAlarm(status) && !neverReported(status, r.LastSeen) {
+				items = append(items, alarmItem{ID: id, Text: describe(id, status)})
 			}
 		}
 		return items, nil
@@ -161,8 +185,8 @@ func alarmItems(kind string) ([]string, error) {
 	for _, id := range config.TemperatureSensorIDs() {
 		r := byID[id]
 		status := models.CalculateTemperatureAlarmStatus(id, r.TemperatureC, utc(r.LastSeen))
-		if isAlarm(status) {
-			items = append(items, describe(id, status))
+		if isAlarm(status) && !neverReported(status, r.LastSeen) {
+			items = append(items, alarmItem{ID: id, Text: describe(id, status)})
 		}
 	}
 	return items, nil
