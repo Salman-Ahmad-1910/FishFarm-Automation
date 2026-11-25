@@ -25,6 +25,13 @@ func RegisterRoutes(r *gin.Engine) {
 			temperature.GET("/alarms", controllers.GetTemperatureAlarms)
 		}
 
+		// History: 6-hour averages and online/offline time per sensor.
+		history := api.Group("/history")
+		{
+			history.GET("/readings", controllers.GetHistoryReadings)
+			history.GET("/status", controllers.GetHistoryStatus)
+		}
+
 		// Phones register their Firebase token here to receive alarm pushes.
 		devices := api.Group("/devices")
 		{

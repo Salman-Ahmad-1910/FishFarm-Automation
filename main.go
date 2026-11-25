@@ -24,7 +24,7 @@ func main() {
 	}
 
 	// Create the pressure_readings and temperature_readings tables if they do not exist.
-	if err := config.DB.AutoMigrate(&models.PressureReading{}, &models.TemperatureReading{}, &models.SensorLimit{}, &models.DeviceToken{}); err != nil {
+	if err := config.DB.AutoMigrate(&models.PressureReading{}, &models.TemperatureReading{}, &models.SensorLimit{}, &models.DeviceToken{}, &models.HistoryBucket{}, &models.StatusPeriod{}); err != nil {
 		log.Fatalf("migration error: %v", err)
 	}
 
@@ -45,6 +45,9 @@ func main() {
 
 	// Push alarms to registered phones even when the app is closed.
 	services.StartAlarmWatcher()
+
+	// Keep 6-hour averages and the online/offline log for 15 days.
+	services.StartHistoryJobs()
 
 	r := gin.Default()
 	routes.RegisterRoutes(r)

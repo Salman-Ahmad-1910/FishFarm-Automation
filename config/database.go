@@ -66,7 +66,7 @@ func LoadConfig() error {
 	Cfg.Sensor2Min = parseOptionalFloat("SENSOR_2_MIN_KPA")
 	Cfg.Sensor2Max = parseOptionalFloat("SENSOR_2_MAX_KPA")
 
-	offlineStr := getEnv("SENSOR_OFFLINE_AFTER_SECONDS", "60")
+	offlineStr := getEnv("SENSOR_OFFLINE_AFTER_SECONDS", "300")
 	offline, err := strconv.Atoi(offlineStr)
 	if err != nil || offline <= 0 {
 		return fmt.Errorf("SENSOR_OFFLINE_AFTER_SECONDS must be a positive integer")

@@ -9,6 +9,7 @@ import (
 
 	"fishfarm-backend/config"
 	"fishfarm-backend/models"
+	"fishfarm-backend/services"
 )
 
 // EnsureTemperatureSensorRecords makes sure all temperature sensor rows exist.
@@ -125,6 +126,8 @@ func ReceiveTemperature(c *gin.Context) {
 			return
 		}
 	}
+
+	services.RecordSample("temperature", req.SensorID, temp)
 
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,

@@ -9,6 +9,7 @@ import (
 
 	"fishfarm-backend/config"
 	"fishfarm-backend/models"
+	"fishfarm-backend/services"
 )
 
 // EnsureSensorRecords makes sure both sensor rows exist (latest-reading only).
@@ -118,6 +119,8 @@ func ReceivePressure(c *gin.Context) {
 			return
 		}
 	}
+
+	services.RecordSample("pressure", req.SensorID, pressure)
 
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
