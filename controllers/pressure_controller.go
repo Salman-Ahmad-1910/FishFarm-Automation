@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"log"
 	"net/http"
 	"time"
 
@@ -78,6 +79,19 @@ func ReceivePressure(c *gin.Context) {
 			"message": "Pressure exceeds sensor maximum of 250 kPa",
 		})
 		return
+	}
+
+	// Hold back one-off wrong readings: a big jump is only believed when the
+	// next readings confirm it. The sensor still counts as online.
+	var prevPressure *float64
+	var prev models.PressureReading
+	if err := config.DB.Where("sensor_id = ?", req.SensorID).First(&prev).Error; err == nil {
+		prevPressure = prev.PressureKPa
+	}
+	if kept, spike := pressureSpikes.Check(req.SensorID, pressure, prevPressure); spike {
+		log.Printf("pressure spike ignored: %s sent %.1f kPa, keeping %.1f kPa", req.SensorID, pressure, kept)
+		pressure = kept
+		req.PressureKPa = &kept
 	}
 
 	now := time.Now().UTC()
