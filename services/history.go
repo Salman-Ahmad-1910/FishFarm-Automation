@@ -145,6 +145,14 @@ func updatePeriod(kind, sensorID string, lastSeen *time.Time, openByID map[strin
 		return
 	}
 
+	if online {
+		log.Printf("esp32: %s %s back ONLINE, data received at %s",
+			kind, sensorID, seen.Format(time.RFC3339))
+	} else {
+		log.Printf("esp32: %s %s OFFLINE, no data since %s",
+			kind, sensorID, seen.Format(time.RFC3339))
+	}
+
 	at := seen
 	if at.Before(cur.StartedAt) {
 		at = cur.StartedAt

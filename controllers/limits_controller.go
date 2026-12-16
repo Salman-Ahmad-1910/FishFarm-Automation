@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"log"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -104,6 +105,7 @@ func UpdateLimit(c *gin.Context) {
 	}
 
 	if err := models.SaveLimit(id, min, max); err != nil {
+		log.Printf("limits save: %s failed: %v", id, err)
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,
 			"message": "Failed to save limits",
@@ -128,6 +130,7 @@ func ResetLimit(c *gin.Context) {
 		return
 	}
 	if err := models.DeleteLimit(id); err != nil {
+		log.Printf("limits reset: %s failed: %v", id, err)
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,
 			"message": "Failed to reset limits",

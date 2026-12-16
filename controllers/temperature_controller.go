@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"log"
 	"net/http"
 	"time"
 
@@ -39,6 +40,7 @@ func EnsureTemperatureSensorRecords() error {
 func ReceiveTemperature(c *gin.Context) {
 	var req models.TemperatureRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
+		log.Printf("temperature post: rejected malformed JSON from %s: %v", c.ClientIP(), err)
 		c.JSON(http.StatusBadRequest, gin.H{
 			"success": false,
 			"message": "Malformed JSON request",
@@ -47,6 +49,7 @@ func ReceiveTemperature(c *gin.Context) {
 	}
 
 	if !config.IsValidTemperatureSensorID(req.SensorID) {
+		log.Printf("temperature post: rejected unknown sensor_id %q from %s", req.SensorID, c.ClientIP())
 		c.JSON(http.StatusBadRequest, gin.H{
 			"success": false,
 			"message": "Unknown sensor ID",
@@ -55,6 +58,7 @@ func ReceiveTemperature(c *gin.Context) {
 	}
 
 	if req.TemperatureC == nil {
+		log.Printf("temperature post: %s missing temperature_c from %s", req.SensorID, c.ClientIP())
 		c.JSON(http.StatusBadRequest, gin.H{
 			"success": false,
 			"message": "temperature_c is required",
@@ -66,6 +70,7 @@ func ReceiveTemperature(c *gin.Context) {
 	// DS18B20 range is -55..125 °C. -127 means the sensor is disconnected
 	// and exactly 85 is its power-on default, so neither is a real reading.
 	if temp == -127 {
+		log.Printf("temperature post: %s rejected disconnected sensor reading -127 from %s", req.SensorID, c.ClientIP())
 		c.JSON(http.StatusBadRequest, gin.H{
 			"success": false,
 			"message": "Sensor disconnected (-127 reading)",
@@ -73,6 +78,7 @@ func ReceiveTemperature(c *gin.Context) {
 		return
 	}
 	if temp == 85 {
+		log.Printf("temperature post: %s rejected DS18B20 power-on default 85 C from %s", req.SensorID, c.ClientIP())
 		c.JSON(http.StatusBadRequest, gin.H{
 			"success": false,
 			"message": "Ignoring DS18B20 power-on default reading (85 C)",
@@ -80,6 +86,7 @@ func ReceiveTemperature(c *gin.Context) {
 		return
 	}
 	if temp < -55 || temp > 125 {
+		log.Printf("temperature post: %s rejected out-of-range value %.2f from %s", req.SensorID, temp, c.ClientIP())
 		c.JSON(http.StatusBadRequest, gin.H{
 			"success": false,
 			"message": "Temperature outside DS18B20 range (-55 to 125 C)",
@@ -101,6 +108,7 @@ func ReceiveTemperature(c *gin.Context) {
 			LastSeen:     &now,
 		}
 		if err := config.DB.Create(&reading).Error; err != nil {
+			log.Printf("temperature post: %s failed to store reading: %v", req.SensorID, err)
 			c.JSON(http.StatusInternalServerError, gin.H{
 				"success": false,
 				"message": "Failed to store reading",
@@ -108,6 +116,7 @@ func ReceiveTemperature(c *gin.Context) {
 			return
 		}
 	} else if res.Error != nil {
+		log.Printf("temperature post: %s database lookup failed: %v", req.SensorID, res.Error)
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,
 			"message": "Database error",
@@ -119,6 +128,7 @@ func ReceiveTemperature(c *gin.Context) {
 		reading.AlarmStatus = status
 		reading.LastSeen = &now
 		if err := config.DB.Save(&reading).Error; err != nil {
+			log.Printf("temperature post: %s failed to update reading: %v", req.SensorID, err)
 			c.JSON(http.StatusInternalServerError, gin.H{
 				"success": false,
 				"message": "Failed to update reading",
@@ -187,6 +197,7 @@ func currentTemperatures() ([]models.CurrentTemperatureResponse, error) {
 func GetCurrentTemperature(c *gin.Context) {
 	data, err := currentTemperatures()
 	if err != nil {
+		log.Printf("temperature get current: database error: %v", err)
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,
 			"message": "Database error",
@@ -204,6 +215,7 @@ func GetCurrentTemperature(c *gin.Context) {
 func GetTemperatureAlarms(c *gin.Context) {
 	all, err := currentTemperatures()
 	if err != nil {
+		log.Printf("temperature get alarms: database error: %v", err)
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,
 			"message": "Database error",

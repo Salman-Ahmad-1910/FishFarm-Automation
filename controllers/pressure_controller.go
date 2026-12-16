@@ -25,7 +25,7 @@ func EnsureSensorRecords() error {
 				SensorID:    id,
 				PressureKPa: nil,
 				Unit:        "kPa",
-				AlarmStatus:  "SENSOR_OFFLINE",
+				AlarmStatus: "SENSOR_OFFLINE",
 				LastSeen:    nil,
 			}
 			if err := config.DB.Create(&rec).Error; err != nil {
@@ -42,6 +42,7 @@ func EnsureSensorRecords() error {
 func ReceivePressure(c *gin.Context) {
 	var req models.PressureRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
+		log.Printf("pressure post: rejected malformed JSON from %s: %v", c.ClientIP(), err)
 		c.JSON(http.StatusBadRequest, gin.H{
 			"success": false,
 			"message": "Malformed JSON request",
@@ -50,6 +51,7 @@ func ReceivePressure(c *gin.Context) {
 	}
 
 	if !config.IsValidSensorID(req.SensorID) {
+		log.Printf("pressure post: rejected unknown sensor_id %q from %s", req.SensorID, c.ClientIP())
 		c.JSON(http.StatusBadRequest, gin.H{
 			"success": false,
 			"message": "Unknown sensor ID",
@@ -58,6 +60,7 @@ func ReceivePressure(c *gin.Context) {
 	}
 
 	if req.PressureKPa == nil {
+		log.Printf("pressure post: %s missing pressure_kpa from %s", req.SensorID, c.ClientIP())
 		c.JSON(http.StatusBadRequest, gin.H{
 			"success": false,
 			"message": "pressure_kpa is required",
@@ -67,6 +70,7 @@ func ReceivePressure(c *gin.Context) {
 
 	pressure := *req.PressureKPa
 	if pressure < 0 {
+		log.Printf("pressure post: %s rejected negative value %.2f from %s", req.SensorID, pressure, c.ClientIP())
 		c.JSON(http.StatusBadRequest, gin.H{
 			"success": false,
 			"message": "Pressure cannot be negative",
@@ -74,6 +78,7 @@ func ReceivePressure(c *gin.Context) {
 		return
 	}
 	if pressure > 250 {
+		log.Printf("pressure post: %s rejected out-of-range value %.2f from %s", req.SensorID, pressure, c.ClientIP())
 		c.JSON(http.StatusBadRequest, gin.H{
 			"success": false,
 			"message": "Pressure exceeds sensor maximum of 250 kPa",
@@ -108,6 +113,7 @@ func ReceivePressure(c *gin.Context) {
 			LastSeen:    &now,
 		}
 		if err := config.DB.Create(&reading).Error; err != nil {
+			log.Printf("pressure post: %s failed to store reading: %v", req.SensorID, err)
 			c.JSON(http.StatusInternalServerError, gin.H{
 				"success": false,
 				"message": "Failed to store reading",
@@ -115,6 +121,7 @@ func ReceivePressure(c *gin.Context) {
 			return
 		}
 	} else if res.Error != nil {
+		log.Printf("pressure post: %s database lookup failed: %v", req.SensorID, res.Error)
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,
 			"message": "Database error",
@@ -126,6 +133,7 @@ func ReceivePressure(c *gin.Context) {
 		reading.AlarmStatus = status
 		reading.LastSeen = &now
 		if err := config.DB.Save(&reading).Error; err != nil {
+			log.Printf("pressure post: %s failed to update reading: %v", req.SensorID, err)
 			c.JSON(http.StatusInternalServerError, gin.H{
 				"success": false,
 				"message": "Failed to update reading",
@@ -153,6 +161,7 @@ func ReceivePressure(c *gin.Context) {
 func GetCurrentPressure(c *gin.Context) {
 	var readings []models.PressureReading
 	if err := config.DB.Find(&readings).Error; err != nil {
+		log.Printf("pressure get current: database error: %v", err)
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,
 			"message": "Database error",
@@ -204,6 +213,7 @@ func GetCurrentPressure(c *gin.Context) {
 func GetActiveAlarms(c *gin.Context) {
 	var readings []models.PressureReading
 	if err := config.DB.Find(&readings).Error; err != nil {
+		log.Printf("pressure get alarms: database error: %v", err)
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,
 			"message": "Database error",

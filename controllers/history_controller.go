@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"log"
 	"net/http"
 	"sort"
 	"strconv"
@@ -61,6 +62,7 @@ func GetHistoryReadings(c *gin.Context) {
 	var rows []models.HistoryBucket
 	if err := config.DB.Where("kind = ? AND bucket_start >= ?", kind, cutoff).
 		Order("sensor_id ASC, bucket_start ASC").Find(&rows).Error; err != nil {
+		log.Printf("history readings (%s): database error: %v", kind, err)
 		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "Database error"})
 		return
 	}
@@ -135,6 +137,7 @@ func GetHistoryStatus(c *gin.Context) {
 	}
 	var rows []models.StatusPeriod
 	if err := q.Order("sensor_id ASC, started_at ASC").Find(&rows).Error; err != nil {
+		log.Printf("history status: database error: %v", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "Database error"})
 		return
 	}
